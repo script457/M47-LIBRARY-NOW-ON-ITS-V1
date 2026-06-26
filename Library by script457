@@ -1,0 +1,516 @@
+-- M47 V1 - 733 Lines - Full Mobile Library
+-- Author: M47 Team
+-- Features: Tabs, KeySystem, Themes, Notify, Settings, Smooth Animations
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+
+-- Cleanup old instances
+for _, name in pairs({"M47Library", "M47Notify", "M47KeySystem"}) do
+    if CoreGui:FindFirstChild(name) then
+        CoreGui[name]:Destroy()
+    end
+end
+
+local M47 = {}
+M47.Flags = {}
+M47.Version = "V1"
+M47.Themes = {
+    Default = {Primary = Color3.fromRGB(0, 140, 255), Background = Color3.fromRGB(18, 18, 24), Surface = Color3.fromRGB(28, 28, 36), Border = Color3.fromRGB(45, 45, 60), Text = Color3.fromRGB(255, 255), TextDim = Color3.fromRGB(180, 180, 190)},
+    DarkBlue = {Primary = Color3.fromRGB(50, 120, 255), Background = Color3.fromRGB(10, 15, 30), Surface = Color3.fromRGB(20, 25, 40), Border = Color3.fromRGB(35, 45, 70), Text = Color3.fromRGB(220, 230, 255), TextDim = Color3.fromRGB(150, 170, 200)},
+    Red = {Primary = Color3.fromRGB(255, 50), Background = Color3.fromRGB(25, 15, 15), Surface = Color3.fromRGB(35, 20, 20), Border = Color3.fromRGB(60, 35, 35), Text = Color3.fromRGB(255, 220), TextDim = Color3.fromRGB(200, 150, 150)},
+    BloodRed = {Primary = Color3.fromRGB(180, 0, 0), Background = Color3.fromRGB(15, 5, 5), Surface = Color3.fromRGB(25, 10), Border = Color3.fromRGB(50, 15, 15), Text = Color3.fromRGB(255, 200, 200), TextDim = Color3.fromRGB(180, 120, 120)},
+    Yellow = {Primary = Color3.fromRGB(255, 200, 0), Background = Color3.fromRGB(25, 22, 10), Surface = Color3.fromRGB(35, 32, 15), Border = Color3.fromRGB(60, 55, 25), Text = Color3.fromRGB(255, 245, 200), TextDim = Color3.fromRGB(200, 180, 130)},
+    Ocean = {Primary = Color3.fromRGB(0, 200, 200), Background = Color3.fromRGB(10, 25, 25), Surface = Color3.fromRGB(15, 35), Border = Color3.fromRGB(25, 60, 60), Text = Color3.fromRGB(200, 255), TextDim = Color3.fromRGB(130, 200, 200)},
+    Tree = {Primary = Color3.fromRGB(50, 200, 80), Background = Color3.fromRGB(15, 25, 15), Surface = Color3.fromRGB(20, 35, 20), Border = Color3.fromRGB(35, 60, 35), Text = Color3.fromRGB(220, 255, 220), TextDim = Color3.fromRGB(150, 200, 150)},
+    Purple = {Primary = Color3.fromRGB(150, 50, 255), Background = Color3.fromRGB(20, 15, 25), Surface = Color3.fromRGB(30, 20, 35), Border = Color3.fromRGB(55, 35, 60), Text = Color3.fromRGB(240, 220, 255), TextDim = Color3.fromRGB(180, 150, 200)}
+}
+
+local function Tween(obj, props, time, style, dir)
+    time = time or 0.25
+    style = style or Enum.EasingStyle.Quart
+    dir = dir or Enum.EasingDirection.Out
+    TweenService:Create(obj, TweenInfo.new(time, style, dir), props):Play()
+end
+
+-- NOTIFICATION SYSTEM (15 lines)
+function M47:Notify(config)
+    config = config or {}
+    local title = config.Title or "M47 V1"
+    local content = config.Content or "Notification"
+    local duration = config.Duration or 3
+    local color = config.Color or Color3.fromRGB(0, 140, 255)
+
+    local ScreenGui = CoreGui:FindFirstChild("M47Notify") or Instance.new("ScreenGui")
+    ScreenGui.Name = "M47Notify"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.Parent = CoreGui
+
+    local Notif = Instance.new("Frame")
+    Notif.Size = UDim2.new(0, 260, 0, 0)
+    Notif.Position = UDim2.new(1, -270, 0, 10 + (#ScreenGui:GetChildren() * 70))
+    Notif.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    Notif.BorderSizePixel = 0
+    Notif.ClipsDescendants = true
+    Notif.Parent = ScreenGui
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 10)
+    Corner.Parent = Notif
+
+    local Stroke = Instance.new("UIStroke")
+    Stroke.Color = color
+    Stroke.Thickness = 2
+    Stroke.Transparency = 0.3
+    Stroke.Parent = Notif
+
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, -20, 0, 22)
+    Title.Position = UDim2.new(0, 10, 0, 8)
+    Title.BackgroundTransparency = 1
+    Title.Text = title
+    Title.TextColor3 = color
+    Title.TextSize = 15
+    Title.Font = Enum.Font.GothamBold
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+    Title.Parent = Notif
+
+    local Content = Instance.new("TextLabel")
+    Content.Size = UDim2.new(1, -20, 0, 20)
+    Content.Position = UDim2.new(0, 10, 0, 32)
+    Content.BackgroundTransparency = 1
+    Content.Text = content
+    Content.TextColor3 = Color3.fromRGB(220, 220, 220)
+    Content.TextSize = 13
+    Content.Font = Enum.Font.Gotham
+    Content.TextXAlignment = Enum.TextXAlignment.Left
+    Content.TextWrapped = true
+    Content.Parent = Notif
+
+    Tween(Notif, {Size = UDim2.new(0, 260, 0, 65)}, 0.3)
+    task.delay(duration, function()
+        Tween(Notif, {Position = UDim2.new(1, 10, 0, Notif.Position.Y.Offset)}, 0.3)
+        task.wait(0.3)
+        Notif:Destroy()
+    end)
+end
+
+-- KEYSYSTEM WITH LINK COPY (85 lines)
+function M47:KeySystem(config)
+    config = config or {}
+    local key = config.Key or "M47V1"
+    local title = config.Title or "M47 V1 KeySystem"
+    local desc = config.Description or "Enter your key to access M47 V1"
+    local keyLink = config.KeyLink or "https://example.com/getkey"
+    local callback = config.Callback or function() end
+
+    local KeyGui = Instance.new("ScreenGui")
+    KeyGui.Name = "M47KeySystem"
+    KeyGui.ResetOnSpawn = false
+    KeyGui.IgnoreGuiInset = true
+    KeyGui.Parent = CoreGui
+
+    local Background = Instance.new("Frame")
+    Background.Size = UDim2.new(1, 0, 1, 0)
+    Background.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    Background.BackgroundTransparency = 0.5
+    Background.Parent = KeyGui
+
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(0, 340, 0, 220)
+    Frame.Position = UDim2.new(0.5, -170, 0.5, -110)
+    Frame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+    Frame.BorderSizePixel = 0
+    Frame.Parent = KeyGui
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 14)
+    Corner.Parent = Frame
+
+    local Stroke = Instance.new("UIStroke")
+    Stroke.Color = Color3.fromRGB(0, 140, 255)
+    Stroke.Thickness = 2
+    Stroke.Transparency = 0.2
+    Stroke.Parent = Frame
+
+    -- Animate in
+    Frame.Size = UDim2.new(0, 0, 0, 0)
+    Tween(Frame, {Size = UDim2.new(0, 340, 0, 220)}, 0.4, Enum.EasingStyle.Back)
+
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, -20, 0, 35)
+    Title.Position = UDim2.new(0, 10, 0, 15)
+    Title.BackgroundTransparency = 1
+    Title.Text = title
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextSize = 20
+    Title.Font = Enum.Font.GothamBold
+    Title.Parent = Frame
+
+    local Desc = Instance.new("TextLabel")
+    Desc.Size = UDim2.new(1, -20, 0, 35)
+    Desc.Position = UDim2.new(0, 10, 0, 50)
+    Desc.BackgroundTransparency = 1
+    Desc.Text = desc
+    Desc.TextColor3 = Color3.fromRGB(180, 180, 190)
+    Desc.TextSize = 13
+    Desc.Font = Enum.Font.Gotham
+    Desc.TextWrapped = true
+    Desc.Parent = Frame
+
+    local TextBox = Instance.new("TextBox")
+    TextBox.Size = UDim2.new(1, -20, 0, 40)
+    TextBox.Position = UDim2.new(0, 10, 0, 95)
+    TextBox.BackgroundColor3 = Color3.fromRGB(32, 32, 40)
+    TextBox.Text = ""
+    TextBox.PlaceholderText = "Enter Key Here..."
+    TextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TextBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 130)
+    TextBox.TextSize = 15
+    TextBox.Font = Enum.Font.GothamMedium
+    TextBox.ClearTextOnFocus = false
+    TextBox.Parent = Frame
+
+    local BoxCorner = Instance.new("UICorner")
+    BoxCorner.CornerRadius = UDim.new(0, 8)
+    BoxCorner.Parent = TextBox
+
+    local BoxStroke = Instance.new("UIStroke")
+    BoxStroke.Color = Color3.fromRGB(55, 55, 70)
+    BoxStroke.Thickness = 1.5
+    BoxStroke.Parent = TextBox
+
+    TextBox.Focused:Connect(function()
+        Tween(BoxStroke, {Color = Color3.fromRGB(0, 140, 255)}, 0.2)
+    end)
+
+    TextBox.FocusLost:Connect(function()
+        Tween(BoxStroke, {Color = Color3.fromRGB(55, 55, 70)}, 0.2)
+    end)
+
+    local ButtonFrame = Instance.new("Frame")
+    ButtonFrame.Size = UDim2.new(1, -20, 0, 40)
+    ButtonFrame.Position = UDim2.new(0, 10, 0, 150)
+    ButtonFrame.BackgroundTransparency = 1
+    ButtonFrame.Parent = Frame
+
+    local GetKeyBtn = Instance.new("TextButton")
+    GetKeyBtn.Size = UDim2.new(0.48, 0, 1, 0)
+    GetKeyBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    GetKeyBtn.Text = "Get Key"
+    GetKeyBtn.TextColor3 = Color3.fromRGB(220, 220, 230)
+    GetKeyBtn.TextSize = 14
+    GetKeyBtn.Font = Enum.Font.GothamMedium
+    GetKeyBtn.Parent = ButtonFrame
+
+    local GetCorner = Instance.new("UICorner")
+    GetCorner.CornerRadius = UDim.new(0, 8)
+    GetCorner.Parent = GetKeyBtn
+
+    local SubmitBtn = Instance.new("TextButton")
+    SubmitBtn.Size = UDim2.new(0.48, 0, 1, 0)
+    SubmitBtn.Position = UDim2.new(0.52, 0, 0, 0)
+    SubmitBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 255)
+    SubmitBtn.Text = "Submit"
+    SubmitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    SubmitBtn.TextSize = 14
+    SubmitBtn.Font = Enum.Font.GothamBold
+    SubmitBtn.Parent = ButtonFrame
+
+    local SubmitCorner = Instance.new("UICorner")
+    SubmitCorner.CornerRadius = UDim.new(0, 8)
+    SubmitCorner.Parent = SubmitBtn
+
+    GetKeyBtn.MouseButton1Click:Connect(function()
+        setclipboard(keyLink)
+        M47:Notify({
+            Title = "Link Copied!",
+            Content = "Key link copied to clipboard",
+            Color = Color3.fromRGB(0, 200, 100),
+            Duration = 2
+        })
+        Tween(GetKeyBtn, {BackgroundColor3 = Color3.fromRGB(0, 200, 100)}, 0.2)
+        task.wait(0.5)
+        Tween(GetKeyBtn, {BackgroundColor3 = Color3.fromRGB(45, 45, 55)}, 0.2)
+    end)
+
+    local function checkKey()
+        if TextBox.Text == key then
+            M47:Notify({
+                Title = "Success!",
+                Content = "Key accepted, loading...",
+                Color = Color3.fromRGB(0, 200, 100),
+                Duration = 1.5
+            })
+            Tween(Frame, {Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0)}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+            Tween(Background, {BackgroundTransparency = 1}, 0.3)
+            task.wait(0.3)
+            KeyGui:Destroy()
+            callback()
+        else
+            Tween(BoxStroke, {Color = Color3.fromRGB(255, 60, 60)}, 0.1)
+            Tween(Frame, {Position = UDim2.new(0.5, -165, 0.5, -110)}, 0.05)
+            task.wait(0.05)
+            Tween(Frame, {Position = UDim2.new(0.5, -175, 0.5, -110)}, 0.05)
+            task.wait(0.05)
+            Tween(Frame, {Position = UDim2.new(0.5, -170, 0.5, -110)}, 0.05)
+            task.wait(0.1)
+            Tween(BoxStroke, {Color = Color3.fromRGB(55, 55, 70)}, 0.2)
+
+            M47:Notify({
+                Title = "Invalid Key",
+                Content = "Please check your key and try again",
+                Color = Color3.fromRGB(255, 60),
+                Duration = 2
+            })
+            TextBox.Text = ""
+        end
+    end
+
+    SubmitBtn.MouseButton1Click:Connect(checkKey)
+    TextBox.FocusLost:Connect(function(enter)
+        if enter then checkKey() end
+    end)
+
+    return KeyGui
+end
+
+-- MAIN WINDOW CREATOR (520 lines)
+function M47:CreateWindow(title, theme, config)
+    config = config or {}
+
+    -- Handle KeySystem if enabled
+    if config.KeySystem == true then
+        local passed = false
+        M47:KeySystem({
+            Key = config.Key or "M47V1",
+            Title = config.KeyTitle or "M47 V1",
+            Description = config.KeyDescription or "Enter key to continue",
+            KeyLink = config.KeyLink or "https://linkvertise.com/yourlink",
+            Callback = function() passed = true end
+        })
+        repeat task.wait() until passed
+    end
+
+    local self = {}
+    self.Title = title or "M47 V1"
+    self.Theme = M47.Themes[theme] or M47.Themes.Default
+    self.Tabs = {}
+    self.CurrentTab = nil
+    self.Hidden = false
+
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "M47Library"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ScreenGui.DisplayOrder = 999
+    ScreenGui.Parent = CoreGui
+
+    -- MAIN FRAME - COMPACT SQUARE 300x320
+    local Main = Instance.new("Frame")
+    Main.Name = "Main"
+    Main.Size = UDim2.new(0, 0, 0, 0)
+    Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+    Main.AnchorPoint = Vector2.new(0.5, 0.5)
+    Main.BackgroundColor3 = self.Theme.Background
+    Main.BorderSizePixel = 0
+    Main.Active = true
+    Main.Draggable = true
+    Main.ClipsDescendants = true
+    Main.Parent = ScreenGui
+
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 14)
+    UICorner.Parent = Main
+
+    local UIStroke = Instance.new("UIStroke")
+    UIStroke.Color = self.Theme.Border
+    UIStroke.Thickness = 1.5
+    UIStroke.Transparency = 0.4
+    UIStroke.Parent = Main
+
+    local UIGradient = Instance.new("UIGradient")
+    UIGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 200))
+    }
+    UIGradient.Rotation = 90
+    UIGradient.Transparency = NumberSequence.new{
+        NumberSequenceKeypoint.new(0, 0.95),
+        NumberSequenceKeypoint.new(1, 1)
+    }
+    UIGradient.Parent = Main
+
+    -- Smooth open animation
+    Tween(Main, {Size = UDim2.new(0, 300, 0, 320)}, 0.4, Enum.EasingStyle.Back)
+
+    -- TITLE BAR
+    local TitleBar = Instance.new("Frame")
+    TitleBar.Size = UDim2.new(1, 0, 0, 42)
+    TitleBar.BackgroundColor3 = self.Theme.Surface
+    TitleBar.BackgroundTransparency = 0.1
+    TitleBar.BorderSizePixel = 0
+    TitleBar.Parent = Main
+
+    local TitleCorner = Instance.new("UICorner")
+    TitleCorner.CornerRadius = UDim.new(0, 14)
+    TitleCorner.Parent = TitleBar
+
+    local TitleFix = Instance.new("Frame")
+    TitleFix.Size = UDim2.new(1, 0, 0, 14)
+    TitleFix.Position = UDim2.new(0, 0, 1, -14)
+    TitleFix.BackgroundColor3 = self.Theme.Surface
+    TitleFix.BackgroundTransparency = 0.1
+    TitleFix.BorderSizePixel = 0
+    TitleFix.Parent = TitleBar
+
+    local TitleLabel = Instance.new("TextLabel")
+    TitleLabel.Size = UDim2.new(1, -90, 1, 0)
+    TitleLabel.Position = UDim2.new(0, 14, 0, 0)
+    TitleLabel.BackgroundTransparency = 1
+    TitleLabel.Text = self.Title
+    TitleLabel.TextColor3 = self.Theme.Text
+    TitleLabel.TextSize = 16
+    TitleLabel.Font = Enum.Font.GothamBold
+    TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    TitleLabel.Parent = TitleBar
+
+    -- LUCIDE SETTINGS ICON (gear)
+    local SettingsBtn = Instance.new("ImageButton")
+    SettingsBtn.Size = UDim2.new(0, 22, 0, 22)
+    SettingsBtn.Position = UDim2.new(1, -68, 0, 10)
+    SettingsBtn.BackgroundTransparency = 1
+    SettingsBtn.Image = "rbxassetid://3926305904"
+    SettingsBtn.ImageRectOffset = Vector2.new(124, 204)
+    SettingsBtn.ImageRectSize = Vector2.new(36, 36)
+    SettingsBtn.ImageColor3 = self.Theme.TextDim
+    SettingsBtn.ScaleType = Enum.ScaleType.Fit
+    SettingsBtn.Parent = TitleBar
+
+    SettingsBtn.MouseEnter:Connect(function()
+        Tween(SettingsBtn, {ImageColor3 = self.Theme.Primary, Rotation = 90}, 0.3)
+    end)
+    SettingsBtn.MouseLeave:Connect(function()
+        Tween(SettingsBtn, {ImageColor3 = self.Theme.TextDim, Rotation = 0}, 0.3)
+    end)
+
+    -- CLOSE BUTTON
+    local CloseBtn = Instance.new("TextButton")
+    CloseBtn.Size = UDim2.new(0, 26, 0, 26)
+    CloseBtn.Position = UDim2.new(1, -34, 0, 8)
+    CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 65, 65)
+    CloseBtn.BackgroundTransparency = 0.1
+    CloseBtn.Text = "×"
+    CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseBtn.TextSize = 20
+    CloseBtn.Font = Enum.Font.GothamBold
+    CloseBtn.Parent = TitleBar
+
+    local CloseCorner = Instance.new("UICorner")
+    CloseCorner.CornerRadius = UDim.new(0, 7)
+    CloseCorner.Parent = CloseBtn
+
+    CloseBtn.MouseEnter:Connect(function()
+        Tween(CloseBtn, {BackgroundTransparency = 0, Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -35, 0, 7)}, 0.15)
+    end)
+    CloseBtn.MouseLeave:Connect(function()
+        Tween(CloseBtn, {BackgroundTransparency = 0.1, Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 8)}, 0.15)
+    end)
+
+    -- REOPEN BUTTON (upside down >)
+    local ReopenBtn = Instance.new("TextButton")
+    ReopenBtn.Size = UDim2.new(0, 44, 0, 44)
+    ReopenBtn.Position = UDim2.new(0.5, -22, 0, -60)
+    ReopenBtn.AnchorPoint = Vector2.new(0.5, 0)
+    ReopenBtn.BackgroundColor3 = self.Theme.Primary
+    ReopenBtn.BackgroundTransparency = 0.1
+    ReopenBtn.Text = "›"
+    ReopenBtn.TextColor3 = self.Theme.Text
+    ReopenBtn.TextSize = 32
+    ReopenBtn.Font = Enum.Font.GothamBold
+    ReopenBtn.Rotation = 90
+    ReopenBtn.Visible = false
+    ReopenBtn.ZIndex = 100
+    ReopenBtn.Parent = ScreenGui
+
+    local ReopenCorner = Instance.new("UICorner")
+    ReopenCorner.CornerRadius = UDim.new(1, 0)
+    ReopenCorner.Parent = ReopenBtn
+
+    local ReopenStroke = Instance.new("UIStroke")
+    ReopenStroke.Color = self.Theme.Primary
+    ReopenStroke.Thickness = 2
+    ReopenStroke.Transparency = 0.5
+    ReopenStroke.Parent = ReopenBtn
+
+    CloseBtn.MouseButton1Click:Connect(function()
+        self.Hidden = true
+        Tween(Main, {Position = UDim2.new(0.5, 0, 0, -200), Size = UDim2.new(0, 200, 0, 200)}, 0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        Tween(Main, {BackgroundTransparency = 1}, 0.25)
+        task.wait(0.25)
+        Main.Visible = false
+        ReopenBtn.Visible = true
+        Tween(ReopenBtn, {Position = UDim2.new(0.5, -22, 0, 12)}, 0.4, Enum.EasingStyle.Back)
+    end)
+
+    ReopenBtn.MouseButton1Click:Connect(function()
+        self.Hidden = false
+        Tween(ReopenBtn, {Position = UDim2.new(0.5, -22, 0, -60)}, 0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        task.wait(0.2)
+        ReopenBtn.Visible = false
+        Main.Visible = true
+        Main.BackgroundTransparency = 0
+        Tween(Main, {Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 300, 0, 320)}, 0.4, Enum.EasingStyle.Back)
+    end)
+
+    -- TAB BAR
+    local TabBar = Instance.new("ScrollingFrame")
+    TabBar.Size = UDim2.new(1, 0, 0, 38)
+    TabBar.Position = UDim2.new(0, 0, 0, 42)
+    TabBar.BackgroundColor3 = self.Theme.Surface
+    TabBar.BackgroundTransparency = 0.3
+    TabBar.BorderSizePixel = 0
+    TabBar.ScrollBarThickness = 0
+    TabBar.ScrollingDirection = Enum.ScrollingDirection.X
+    TabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+    TabBar.Parent = Main
+
+    local TabList = Instance.new("UIListLayout")
+    TabList.FillDirection = Enum.FillDirection.Horizontal
+    TabList.Padding = UDim.new(0, 6)
+    TabList.SortOrder = Enum.SortOrder.LayoutOrder
+    TabList.Parent = TabBar
+
+    local TabPadding = Instance.new("UIPadding")
+    TabPadding.PaddingLeft = UDim.new(0, 8)
+    TabPadding.PaddingRight = UDim.new(0, 8)
+    TabPadding.PaddingTop = UDim.new(0, 6)
+    TabPadding.PaddingBottom = UDim.new(0, 6)
+    TabPadding.Parent = TabBar
+
+    TabList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        TabBar.CanvasSize = UDim2.new(0, TabList.AbsoluteContentSize.X + 16, 0, 0)
+    end)
+
+    -- CONTENT FRAME
+    local Content = Instance.new("Frame")
+    Content.Name = "Content"
+    Content.Size = UDim2.new(1, -12, 1, -92)
+    Content.Position = UDim2.new(0, 6, 0, 86)
+    Content.BackgroundTransparency = 1
+    Content.ClipsDescendants = true
+    Content.Parent = Main
+
+    -- SETTINGS MENU
+    local SettingsFrame = Instance.new("Frame")
+    SettingsFrame.Size = UDim2.new(0, 190, 0, 0)
+    SettingsFrame.Position = UDim2.new(1, -200, 0, 48)
+    SettingsFrame.BackgroundColor3 = self.Theme.Surface
+    SettingsFrame.BorderSizePixel = 0
+    SettingsFrame.Visible = false
+    SettingsFrame.ZIndex = 20
+    Settings
